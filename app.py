@@ -3,6 +3,7 @@
 # Grupo Neister: Ana Carolina Meister · Paula Neira González
 # ==========================================
 import os
+import html
 import pandas as pd
 import numpy as np
 import nltk
@@ -257,12 +258,48 @@ def wrapper_compatibilidad_simulada():
     return "(simulado) Calculando afinidad con tus seguidores... ¡Tenéis un 85% de compatibilidad!"
 
 # ------------------------------------------
-# 6. INTERFAZ GRADIO
+# 6. ESTILO VISUAL (colores de WatchWise: azul marino y dorado)
+# ------------------------------------------
+CSS = """
+.ww-header {background:#1f2d4f; border-radius:16px; padding:22px 28px; margin-bottom:6px}
+.ww-header h1 {color:#e3c873; margin:0; font-size:2.1rem}
+.ww-header p {color:#f5f0e1; margin:6px 0 0; font-size:1.05rem}
+.ww-grid {display:grid; grid-template-columns:repeat(auto-fill, minmax(160px, 1fr)); gap:16px; margin-top:8px}
+.ww-card {background:#ffffff; color:#1f2d4f; border-radius:12px; padding:10px; text-align:center;
+          box-shadow:0 2px 10px rgba(0,0,0,.08)}
+.ww-poster {height:210px; border-radius:8px; margin-bottom:8px;
+            background:#1f2d4f center/cover no-repeat}
+.ww-titulo {font-weight:700; font-size:.95rem}
+.ww-genero {color:#666; font-size:.8rem; margin-top:2px}
+.ww-nota {color:#b8860b; font-weight:700; margin-top:4px}
+"""
+
+def recomendar_tarjetas(titulo, alpha, n):
+    rec = recomendar_ui(titulo, alpha, n)
+    if "Mensaje" in rec.columns:
+        return f"<p>{html.escape(rec['Mensaje'].iloc[0])}</p>", rec
+    tarjetas = ""
+    for _, fila in rec.iterrows():
+        poster = str(fila["Poster_Link"])
+        fondo = f"background-image:url('{poster}')" if poster.startswith("http") else ""
+        tarjetas += f"""
+        <div class="ww-card">
+            <div class="ww-poster" style="{fondo}"></div>
+            <div class="ww-titulo">{html.escape(str(fila['titulo']))}</div>
+            <div class="ww-genero">{html.escape(str(fila['genero']))}</div>
+            <div class="ww-nota">⭐ {fila['valoracion']}</div>
+        </div>"""
+    tabla = rec[["titulo", "genero", "valoracion", "descripcion"]]
+    return f'<div class="ww-grid">{tarjetas}</div>', tabla
+
+# ------------------------------------------
+# 7. INTERFAZ GRADIO
 # ------------------------------------------
 with gr.Blocks(title="WatchWise - Prototipo Sprint 5") as app:
-    gr.Markdown("# 🎬 WatchWise - Prototipo Sprint 5")
+    gr.HTML('<div class="ww-header"><h1>🦉 WatchWise</h1>'
+            '<p>Descubre qué ver. Disfruta cada serie. · Prototipo Sprint 5</p></div>')
 
-    with gr.Tab("Catálogo"):
+    with gr.Tab("📚 Catálogo"):
         gr.Markdown("Gestiona el catálogo de series. Las operaciones modifican la base de datos en tiempo real.")
         with gr.Row():
             with gr.Column(scale=1):
@@ -293,17 +330,21 @@ with gr.Blocks(title="WatchWise - Prototipo Sprint 5") as app:
         btn_modificar.click(fn=wrapper_modificar, inputs=[in_busqueda, in_columna, in_nuevo_valor], outputs=[out_tabla_crud, out_mensaje_crud])
         btn_eliminar.click(fn=wrapper_eliminar, inputs=[in_busqueda], outputs=[out_tabla_crud, out_mensaje_crud])
 
-    with gr.Tab("Recomendador"):
-        gr.Markdown("Combina similitud de contenido (TF-IDF) y sentimiento (VADER) sobre las sinopsis.")
+    with gr.Tab("🎯 Recomendador"):
+        gr.Markdown("Elige una serie que te haya gustado y te recomendamos otras parecidas "
+                    "por su **trama** (TF-IDF) y su **tono** (VADER).")
         with gr.Row():
             entrada_titulo = gr.Dropdown(choices=titulos_series, value="Game of Thrones", label="Serie que te gustó")
             entrada_alpha = gr.Slider(minimum=0.0, maximum=1.0, value=0.9, step=0.05, label="Peso del contenido (alpha)")
             entrada_n = gr.Slider(minimum=3, maximum=20, value=5, step=1, label="Número de recomendaciones")
-        boton_recomendar = gr.Button("Obtener Recomendaciones", variant="primary")
-        salida_tabla = gr.Dataframe(label="Series Recomendadas")
-        boton_recomendar.click(fn=recomendar_ui, inputs=[entrada_titulo, entrada_alpha, entrada_n], outputs=salida_tabla)
+        boton_recomendar = gr.Button("🔍 Obtener recomendaciones", variant="primary")
+        salida_tarjetas = gr.HTML()
+        with gr.Accordion("Ver tabla con los detalles", open=False):
+            salida_tabla = gr.Dataframe(label="Series recomendadas")
+        boton_recomendar.click(fn=recomendar_tarjetas, inputs=[entrada_titulo, entrada_alpha, entrada_n],
+                               outputs=[salida_tarjetas, salida_tabla])
 
-    with gr.Tab("Valorar y Social"):
+    with gr.Tab("⭐ Valorar y Social"):
         gr.Markdown("Subsistema de Valoración de Ítems **[Nivel Real: Manual CRUD + Automática SVM]** y Funciones Sociales **(simulado)**.")
         with gr.Row():
             with gr.Column(scale=1):
@@ -337,4 +378,4 @@ with gr.Blocks(title="WatchWise - Prototipo Sprint 5") as app:
         btn_compatibilidad.click(fn=wrapper_compatibilidad_simulada, inputs=[], outputs=out_mensaje_social)
 
 # En Render: escuchar en 0.0.0.0 y en el puerto que indica Render
-app.launch(theme=gr.themes.Soft(), server_name="0.0.0.0", server_port=int(os.environ.get("PORT", 7860)))
+app.launch(theme=gr.themes.Soft(), css=CSS, server_name="0.0.0.0", server_port=int(os.environ.get("PORT", 7860)))
