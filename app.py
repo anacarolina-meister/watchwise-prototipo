@@ -261,17 +261,17 @@ def wrapper_compatibilidad_simulada():
 # 6. ESTILO VISUAL (colores de WatchWise: azul marino y dorado)
 # ------------------------------------------
 CSS = """
-.ww-header {background:#1f2d4f; border-radius:16px; padding:22px 28px; margin-bottom:6px}
-.ww-header h1 {color:#e3c873; margin:0; font-size:2.1rem}
-.ww-header p {color:#f5f0e1; margin:6px 0 0; font-size:1.05rem}
+.ww-header {background:#1f2d4f !important; border-radius:16px; padding:22px 28px; margin-bottom:6px}
+.ww-header h1 {color:#e3c873 !important; margin:0 !important; font-size:2.1rem !important}
+.ww-header p {color:#f5f0e1 !important; margin:6px 0 0 !important; font-size:1.05rem !important}
 .ww-grid {display:grid; grid-template-columns:repeat(auto-fill, minmax(160px, 1fr)); gap:16px; margin-top:8px}
-.ww-card {background:#ffffff; color:#1f2d4f; border-radius:12px; padding:10px; text-align:center;
-          box-shadow:0 2px 10px rgba(0,0,0,.08)}
+.ww-card {background:#ffffff !important; color:#1f2d4f !important; border-radius:12px; padding:10px;
+          text-align:center; box-shadow:0 2px 10px rgba(0,0,0,.08)}
 .ww-poster {height:210px; border-radius:8px; margin-bottom:8px;
             background:#1f2d4f center/cover no-repeat}
-.ww-titulo {font-weight:700; font-size:.95rem}
-.ww-genero {color:#666; font-size:.8rem; margin-top:2px}
-.ww-nota {color:#b8860b; font-weight:700; margin-top:4px}
+.ww-titulo {color:#1f2d4f !important; font-weight:700; font-size:.95rem}
+.ww-genero {color:#666666 !important; font-size:.8rem; margin-top:2px}
+.ww-nota {color:#b8860b !important; font-weight:700; margin-top:4px}
 """
 
 def recomendar_tarjetas(titulo, alpha, n):
