@@ -25,10 +25,20 @@ nltk.download("movie_reviews", quiet=True)
 # ------------------------------------------
 RUTA_DATASET = "series_data_clean.csv"   # el CSV tiene que estar en el repositorio, junto a app.py
 
-datos = pd.read_csv(RUTA_DATASET)
+def leer_csv(ruta):
+    """Lee el CSV aunque se haya guardado desde Excel (separador ; o , y codificación UTF-8 o Windows)."""
+    for codificacion in ("utf-8-sig", "latin-1"):
+        try:
+            return pd.read_csv(ruta, sep=None, engine="python", encoding=codificacion)
+        except UnicodeDecodeError:
+            continue
+    raise ValueError(f"No se pudo leer {ruta}")
+
+datos = leer_csv(RUTA_DATASET)
 datos = datos.drop_duplicates()
 datos["Overview"] = datos["Overview"].fillna("Sin descripción disponible")
-datos["IMDB_Rating"] = datos["IMDB_Rating"].astype(float)
+# Excel en español guarda los decimales con coma (8,9): se convierten a punto antes de pasar a número
+datos["IMDB_Rating"] = pd.to_numeric(datos["IMDB_Rating"].astype(str).str.replace(",", ".", regex=False), errors="coerce")
 
 if "id_serie" not in datos.columns:
     datos["id_serie"] = datos.index + 1
@@ -312,23 +322,41 @@ ESTILO_TARJETA = ("background:#ffffff !important; border-radius:12px; padding:10
 ESTILO_POSTER = (f"height:210px; border-radius:8px; margin-bottom:8px; background-color:{AZUL}; "
                  "background-size:cover; background-position:center; background-repeat:no-repeat;")
 
-def recomendar_tarjetas(titulo, alpha, n):
-    rec = recomendar_ui(titulo, alpha, n)
-    if "Mensaje" in rec.columns:
-        return f"<div>{html.escape(rec['Mensaje'].iloc[0])}</div>", rec
+def tarjetas_html(df):
+    """Dibuja una tarjeta (póster, título, género y nota) por cada serie de la tabla."""
     tarjetas = ""
-    for _, fila in rec.iterrows():
-        poster = str(fila["Poster_Link"])
+    for _, fila in df.iterrows():
+        poster = str(fila.get("Poster_Link", ""))
         imagen = f"background-image:url('{poster}');" if poster.startswith("http") else ""
         tarjetas += f"""
         <div style="{ESTILO_TARJETA}">
             <div style="{ESTILO_POSTER} {imagen}"></div>
-            <div style="color:{AZUL} !important; font-weight:700; font-size:.95rem;">{html.escape(str(fila['titulo']))}</div>
-            <div style="color:#666666 !important; font-size:.8rem; margin-top:2px;">{html.escape(str(fila['genero']))}</div>
-            <div style="color:#b8860b !important; font-weight:700; margin-top:4px;">⭐ {fila['valoracion']}</div>
+            <div style="color:{AZUL} !important; font-weight:700; font-size:.95rem;">{html.escape(str(fila.get('titulo', '')))}</div>
+            <div style="color:#666666 !important; font-size:.8rem; margin-top:2px;">{html.escape(str(fila.get('genero', '')))}</div>
+            <div style="color:#b8860b !important; font-weight:700; margin-top:4px;">⭐ {fila.get('valoracion', '')}</div>
         </div>"""
+    return f'<div style="{ESTILO_REJILLA}">{tarjetas}</div>'
+
+def recomendar_tarjetas(titulo, alpha, n):
+    rec = recomendar_ui(titulo, alpha, n)
+    if "Mensaje" in rec.columns:
+        return f"<div>{html.escape(rec['Mensaje'].iloc[0])}</div>", rec
     tabla = rec[["titulo", "genero", "valoracion", "descripcion"]]
-    return f'<div style="{ESTILO_REJILLA}">{tarjetas}</div>', tabla
+    return tarjetas_html(rec), tabla
+
+MAX_TARJETAS_CATALOGO = 60   # para que la página no vaya lenta con 2.000 series
+
+def consultar_con_tarjetas(entrada_busqueda, genero):
+    """Buscar en el catálogo. Si no se escribe nada, muestra el catálogo completo (las primeras series en tarjetas)."""
+    if not str(entrada_busqueda).strip() and not str(genero).strip():
+        resultado, msj = datos, f"Mostrando el catálogo completo ({len(datos)} series)."
+    else:
+        resultado, msj = wrapper_consultar(entrada_busqueda, genero)
+    if resultado is None or len(resultado) == 0:
+        return pd.DataFrame(), msj, ""
+    if len(resultado) > MAX_TARJETAS_CATALOGO:
+        msj += f" Se muestran las {MAX_TARJETAS_CATALOGO} primeras en tarjetas; el resto está en la tabla."
+    return resultado, msj, tarjetas_html(resultado.head(MAX_TARJETAS_CATALOGO))
 
 # ------------------------------------------
 # 7. INTERFAZ GRADIO
@@ -348,7 +376,7 @@ with gr.Blocks(title="WatchWise - Prototipo Sprint 5") as app:
                 btn_añadir = gr.Button("Añadir Serie", variant="primary")
             with gr.Column(scale=1):
                 gr.Markdown("### Consultar / Modificar / Eliminar")
-                in_busqueda = gr.Textbox(label="ID o Título de la Serie")
+                in_busqueda = gr.Textbox(label="ID o Título de la Serie (vacío = ver todo el catálogo)")
                 in_gen_buscar = gr.Textbox(label="O buscar por Género")
                 with gr.Row():
                     btn_consultar = gr.Button("Buscar")
@@ -360,10 +388,12 @@ with gr.Blocks(title="WatchWise - Prototipo Sprint 5") as app:
 
         gr.Markdown("### Resultados de la Operación")
         out_mensaje_crud = gr.Textbox(label="Estado del Sistema", interactive=False)
-        out_tabla_crud = gr.Dataframe(label="Datos de la Serie")
+        out_tarjetas_crud = gr.HTML()
+        with gr.Accordion("Ver tabla con los detalles", open=False):
+            out_tabla_crud = gr.Dataframe(label="Datos de la Serie")
 
         btn_añadir.click(fn=wrapper_añadir, inputs=[in_titulo, in_genero, in_desc, in_val], outputs=[out_tabla_crud, out_mensaje_crud])
-        btn_consultar.click(fn=wrapper_consultar, inputs=[in_busqueda, in_gen_buscar], outputs=[out_tabla_crud, out_mensaje_crud])
+        btn_consultar.click(fn=consultar_con_tarjetas, inputs=[in_busqueda, in_gen_buscar], outputs=[out_tabla_crud, out_mensaje_crud, out_tarjetas_crud])
         btn_modificar.click(fn=wrapper_modificar, inputs=[in_busqueda, in_columna, in_nuevo_valor], outputs=[out_tabla_crud, out_mensaje_crud])
         btn_eliminar.click(fn=wrapper_eliminar, inputs=[in_busqueda], outputs=[out_tabla_crud, out_mensaje_crud])
 
