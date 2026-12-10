@@ -283,24 +283,28 @@ def logo_base64(ruta="logo.png"):
         return None
 
 LOGO = logo_base64()
-LOGO_HTML = (f'<img src="data:image/png;base64,{LOGO}" alt="Logo WatchWise" '
-             f'style="height:64px !important; width:auto !important; margin-right:18px !important;">'
-             if LOGO else '<span style="font-size:2.6rem !important; margin-right:14px !important;">🦉</span>')
 
-# Los colores llevan !important dentro de la propia etiqueta para que el tema de Gradio no los cambie
-CABECERA_HTML = f"""
-<div style="background:{AZUL} !important; border-radius:16px; padding:18px 28px; margin-bottom:6px;
-            display:flex !important; align-items:center !important;">
-    {LOGO_HTML}
-    <div>
-        <div style="color:{DORADO} !important; font-size:2.1rem !important; font-weight:800 !important;
-                    line-height:1.2 !important; margin:0 !important;">WatchWise</div>
-        <div style="color:#f5f0e1 !important; font-size:1.05rem !important; margin-top:4px !important;">
-            Descubre qué ver. Disfruta cada serie. · Prototipo Sprint 5
-        </div>
-    </div>
-</div>
-"""
+
+# La cabecera se dibuja como una imagen SVG dentro de una etiqueta <img>.
+# Así los estilos de Gradio no pueden cambiar sus colores (antes el texto salía oscuro).
+if LOGO:
+    LOGO_SVG = f'<image href="data:image/png;base64,{LOGO}" x="24" y="20" width="80" height="80" preserveAspectRatio="xMidYMid meet"/>'
+else:
+    LOGO_SVG = '<text x="64" y="78" font-size="56" text-anchor="middle">🦉</text>'
+
+SVG_CABECERA = f"""<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 120" width="760" height="120">
+  <rect x="0" y="0" width="760" height="120" rx="16" ry="16" fill="{AZUL}"/>
+  {LOGO_SVG}
+  <text x="124" y="62" fill="{DORADO}" font-family="Segoe UI, Helvetica, Arial, sans-serif"
+        font-size="40" font-weight="800">WatchWise</text>
+  <text x="126" y="92" fill="#f5f0e1" font-family="Segoe UI, Helvetica, Arial, sans-serif"
+        font-size="18">Descubre qué ver. Disfruta cada serie. · Prototipo Sprint 5</text>
+</svg>"""
+
+CABECERA_HTML = (
+    '<img alt="WatchWise - Prototipo Sprint 5" style="width:100%; max-width:760px; height:auto; display:block; margin:0 auto 6px auto;" '
+    'src="data:image/svg+xml;base64,' + base64.b64encode(SVG_CABECERA.encode("utf-8")).decode() + '">'
+)
 
 ESTILO_REJILLA = "display:grid; grid-template-columns:repeat(auto-fill, minmax(160px, 1fr)); gap:16px; margin-top:8px;"
 ESTILO_TARJETA = ("background:#ffffff !important; border-radius:12px; padding:10px; text-align:center; "
