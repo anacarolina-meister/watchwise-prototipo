@@ -26,15 +26,20 @@ nltk.download("movie_reviews", quiet=True)
 RUTA_DATASET = "series_data_clean.csv"   # el CSV tiene que estar en el repositorio, junto a app.py
 
 def leer_csv(ruta):
-    """Lee el CSV aunque se haya guardado desde Excel (separador ; o , y codificación UTF-8 o Windows)."""
+    """Lee el CSV aunque se haya guardado desde Excel (separador ; en vez de , y codificación de Windows)."""
     for codificacion in ("utf-8-sig", "latin-1"):
         try:
-            return pd.read_csv(ruta, sep=None, engine="python", encoding=codificacion)
+            df = pd.read_csv(ruta, encoding=codificacion)
+            if df.shape[1] == 1:                       # todo en una columna: el separador era ;
+                df = pd.read_csv(ruta, sep=";", encoding=codificacion)
+            return df
         except UnicodeDecodeError:
             continue
     raise ValueError(f"No se pudo leer {ruta}")
 
+print("Cargando dataset...", flush=True)
 datos = leer_csv(RUTA_DATASET)
+print(f"Dataset cargado: {len(datos)} series y columnas {list(datos.columns)}", flush=True)
 datos = datos.drop_duplicates()
 datos["Overview"] = datos["Overview"].fillna("Sin descripción disponible")
 # Excel en español guarda los decimales con coma (8,9): se convierten a punto antes de pasar a número
@@ -102,6 +107,7 @@ def eliminar_serie(df, id_serie):
 # ------------------------------------------
 # 3. SISTEMA DE RECOMENDACIÓN (contenido 90 % + sentimiento 10 %)
 # ------------------------------------------
+print("Calculando el sistema de recomendación...", flush=True)
 tfidf = TfidfVectorizer(stop_words="english")
 matriz_tfidf = tfidf.fit_transform(datos["descripcion"])
 distancia_texto = pairwise_distances(matriz_tfidf, metric="cosine")
@@ -126,6 +132,7 @@ def recomendar_por_matriz(titulo_buscado, matriz_dist, n=5):
 # ------------------------------------------
 # 4. SISTEMA DE VALORACIÓN (SVM lineal entrenado con movie_reviews)
 # ------------------------------------------
+print("Entrenando el clasificador de valoración...", flush=True)
 datos_reviews = [
     (" ".join(movie_reviews.words(fileid)), categoria)
     for categoria in movie_reviews.categories()
@@ -444,5 +451,6 @@ with gr.Blocks(title="WatchWise - Prototipo Sprint 5") as app:
         btn_wishlist.click(fn=wrapper_wishlist_simulada, inputs=[social_titulo], outputs=out_mensaje_social)
         btn_compatibilidad.click(fn=wrapper_compatibilidad_simulada, inputs=[], outputs=out_mensaje_social)
 
+print("Arrancando la interfaz...", flush=True)
 # En Render: escuchar en 0.0.0.0 y en el puerto que indica Render
 app.launch(theme=gr.themes.Soft(), server_name="0.0.0.0", server_port=int(os.environ.get("PORT", 7860)))
