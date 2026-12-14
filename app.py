@@ -351,7 +351,7 @@ def recomendar_tarjetas(titulo, alpha, n):
     tabla = rec[["titulo", "genero", "valoracion", "descripcion"]]
     return tarjetas_html(rec), tabla
 
-MAX_TARJETAS_CATALOGO = 60   # para que la página no vaya lenta con 2.000 series
+MAX_TARJETAS_CATALOGO = 120   # para que la página no vaya lenta con 2.000 series
 
 def consultar_con_tarjetas(entrada_busqueda, genero):
     """Buscar en el catálogo. Si no se escribe nada, muestra el catálogo completo (las primeras series en tarjetas)."""
