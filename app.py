@@ -1,5 +1,5 @@
 # ==========================================
-# WATCHWISE - PROTOTIPO SPRINT 5 (Render)
+# WATCHWISE - INTERFAZ WEB (Render)
 # Grupo Neister: Ana Carolina Meister · Paula Neira González
 # ==========================================
 import os
@@ -315,11 +315,11 @@ SVG_CABECERA = f"""<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 120"
   <text x="124" y="62" fill="{DORADO}" font-family="Segoe UI, Helvetica, Arial, sans-serif"
         font-size="40" font-weight="800">WatchWise</text>
   <text x="126" y="92" fill="#f5f0e1" font-family="Segoe UI, Helvetica, Arial, sans-serif"
-        font-size="18">Descubre qué ver. Disfruta cada serie. · Prototipo Sprint 5</text>
+        font-size="18">Descubre qué ver. Disfruta cada serie.</text>
 </svg>"""
 
 CABECERA_HTML = (
-    '<img alt="WatchWise - Prototipo Sprint 5" style="width:100%; max-width:760px; height:auto; display:block; margin:0 auto 6px auto;" '
+    '<img alt="WatchWise" style="width:100%; max-width:760px; height:auto; display:block; margin:0 auto 6px auto;" '
     'src="data:image/svg+xml;base64,' + base64.b64encode(SVG_CABECERA.encode("utf-8")).decode() + '">'
 )
 
@@ -368,7 +368,7 @@ def consultar_con_tarjetas(entrada_busqueda, genero):
 # ------------------------------------------
 # 7. INTERFAZ GRADIO
 # ------------------------------------------
-with gr.Blocks(title="WatchWise - Prototipo Sprint 5") as app:
+with gr.Blocks(title="WatchWise") as app:
     gr.HTML(CABECERA_HTML)
 
     with gr.Tab("📚 Catálogo"):
